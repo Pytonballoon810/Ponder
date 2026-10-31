@@ -4,7 +4,7 @@ flywheel-neoforge = "1.0.7-mc26.3"
 flywheel-fabric = "1.0.6-mc26.3"
 
 # https://projects.neoforged.net/
-neoforge = "26.3.0.89"
+neoforge = "26.3.0.77"
 mdg = "2.0.+"
 
 # https://fabricmc.net/develop/
