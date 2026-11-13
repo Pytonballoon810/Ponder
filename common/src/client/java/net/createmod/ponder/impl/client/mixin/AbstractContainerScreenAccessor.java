@@ -9,7 +9,9 @@ import net.minecraft.world.inventory.Slot;
 
 @Mixin(AbstractContainerScreen.class)
 public interface AbstractContainerScreenAccessor {
-	@Accessor
+	// 26.3 already has a public getHoveredSlot() on AbstractContainerScreen, so an accessor with that
+	// name clashes with it (the mixin fails to apply); use a prefixed name bound to the field instead.
+	@Accessor("hoveredSlot")
 	@Nullable
-	Slot getHoveredSlot();
+	Slot ponder$getHoveredSlot();
 }

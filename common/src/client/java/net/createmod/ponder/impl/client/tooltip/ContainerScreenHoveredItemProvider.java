@@ -15,7 +15,7 @@ enum ContainerScreenHoveredItemProvider implements HoveredItemProvider {
 		if (!(Minecraft.getInstance().gui.screen() instanceof AbstractContainerScreenAccessor screen))
 			return Items.AIR;
 
-		Slot slot = screen.getHoveredSlot();
+		Slot slot = screen.ponder$getHoveredSlot();
 		return slot == null ? Items.AIR : slot.getItem().getItem();
 	}
 
