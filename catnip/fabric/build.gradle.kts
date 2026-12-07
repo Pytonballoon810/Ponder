@@ -29,6 +29,10 @@ dependencies {
     minecraft(libs.minecraft)
     implementation(libs.bundles.fabric)
 
+    // Catnip's Fabric config registry needs it; bundled (jar-in-jar) so players need no extra download.
+    api(libs.forge.config.api.port)
+    include(libs.forge.config.api.port)
+
     compileOnly(libs.flywheel.fabric) {
         capabilities {
             requireFeature("api")

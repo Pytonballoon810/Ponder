@@ -20,6 +20,15 @@ public sealed interface ConfigAttribute {
 	/// - `In SU`
 	record Units(String value) implements ConfigAttribute {}
 
+	/// When a change to the value is saved in the config screen, the player runs this command,
+	/// for example `/reload`. Must start with `/`. Restored from 1.21.1's `ConfigAnnotations.Execute`.
+	record Execute(String command) implements ConfigAttribute {
+		public Execute {
+			if (!command.startsWith("/"))
+				throw new IllegalArgumentException("Command must start with '/': " + command);
+		}
+	}
+
 	enum IntDisplay implements ConfigAttribute {
 		HEX("#"),
 		ZERO_X("0x"),

@@ -9,20 +9,26 @@ import net.createmod.catnip.api.client.event.AtlasStitchedCallback;
 import net.createmod.catnip.api.client.event.ClientTickCallback;
 import net.createmod.catnip.api.client.event.LevelRenderCallback;
 import net.createmod.catnip.impl.client.CatnipClient;
+import net.createmod.catnip.impl.client.gui.config.RootConfigScreen;
+import net.createmod.catnip.impl.config.ConfigHelper;
 import net.createmod.catnip.impl.neoforge.service.NeoForgeClientHooksHelper;
 import net.createmod.catnip.impl.neoforge.service.NeoForgeRenderPipelineRegistry;
 import net.createmod.catnip.impl.neoforge.service.NeoForgeHudElements;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.event.RegisterClientCommandsEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.client.event.SubmitCustomGeometryEvent;
@@ -52,19 +58,20 @@ public final class CatnipNeoforgeClient {
 	}
 
 	private static void loadCompleted(FMLLoadCompleteEvent event) {
-		// FIXME: config
-		// ModContainer modContainer = ModList.get()
-		// 	.getModContainerById(Ponder.MOD_ID)
-		// 	.orElseThrow(() -> new IllegalStateException("Ponder Mod Container missing after loadCompleted"));
-		//
-		// Supplier<IConfigScreenFactory> configScreen = () ->
-		// 	(mc, previousScreen) -> new BaseConfigScreen(previousScreen, Ponder.MOD_ID);
-		// modContainer.registerExtensionPoint(IConfigScreenFactory.class, configScreen);
-		//
-		// BaseConfigScreen.setDefaultActionFor(Ponder.MOD_ID, base -> base
-		// 	.withButtonLabels("Client Settings", null, null)
-		// 	.withSpecs(PonderConfig.client().specification, null, null)
-		// );
+		event.enqueueWork(CatnipNeoforgeClient::registerConfigScreens);
+	}
+
+	/// Gives every mod with Catnip configs a "Config" button in the mod list (as Ponder had on 1.21.1),
+	/// unless the mod registered a config screen of its own.
+	private static void registerConfigScreens() {
+		for (ModContainer container : ModList.get().getSortedMods()) {
+			String modId = container.getModId();
+			if (!ConfigHelper.hasAnyConfigs(modId) || container.getCustomExtension(IConfigScreenFactory.class).isPresent())
+				continue;
+
+			container.registerExtensionPoint(IConfigScreenFactory.class, (IConfigScreenFactory) (_, modListScreen) ->
+				RootConfigScreen.forMod(modId, modListScreen).<Screen>map(screen -> screen).orElse(modListScreen));
+		}
 	}
 
 	public static void afterAtlasStitch(TextureAtlasStitchedEvent event) {

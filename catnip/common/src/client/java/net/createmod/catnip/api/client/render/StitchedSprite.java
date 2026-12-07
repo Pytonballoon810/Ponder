@@ -1,16 +1,17 @@
 package net.createmod.catnip.api.client.render;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
 
 public class StitchedSprite {
-	private static final Map<Identifier, List<StitchedSprite>> ALL = new HashMap<>();
+	private static final Map<Identifier, List<StitchedSprite>> ALL = new ConcurrentHashMap<>();
 
 	protected final Identifier atlasIdentifier;
 	protected final Identifier id;
@@ -19,7 +20,7 @@ public class StitchedSprite {
 	public StitchedSprite(Identifier atlas, Identifier id) {
 		atlasIdentifier = atlas;
 		this.id = id;
-		ALL.computeIfAbsent(atlasIdentifier, $ -> new ArrayList<>()).add(this);
+		ALL.computeIfAbsent(atlasIdentifier, $ -> Collections.synchronizedList(new ArrayList<>())).add(this);
 	}
 
 	public StitchedSprite(Identifier id) {

@@ -2,6 +2,8 @@ package net.createmod.ponder.impl.client.tooltip;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -36,6 +38,8 @@ public final class PonderTooltipHandler {
 	public static final Component SUBJECT = Component.translatable("ponder.ui.subject").withStyle(ChatFormatting.GREEN);
 
 	private static final List<HoveredItemProvider> hoveredItemProviders = new ArrayList<>();
+	// tooltips can be queried off-thread, so registration and iteration must be thread-safe
+	private static final List<Consumer<ItemStack>> hoveredStackCallbacks = new CopyOnWriteArrayList<>();
 
 	private static final LerpedFloat openProgress = LerpedFloat.linear().startWithValue(0);
 
@@ -86,6 +90,9 @@ public final class PonderTooltipHandler {
 	private static void onTooltipQuery(ItemStack stack, TooltipContext context, TooltipFlag flags, List<Component> tooltip) {
 		if (!hidesPonderTooltip(context, flags) && hasPonderScenes(stack.getItem())) {
 			insert(tooltip, determineTooltip(stack));
+
+			for (Consumer<ItemStack> callback : hoveredStackCallbacks)
+				callback.accept(stack.copy());
 		}
 	}
 
@@ -131,6 +138,15 @@ public final class PonderTooltipHandler {
 			// add at start so ones registered later are higher priority
 			hoveredItemProviders.addFirst(provider);
 		}
+	}
+
+	/// Called with a copy of each stack whose tooltip gets the Ponder hint (restored from 1.21.1).
+	public static void registerHoveredPonderStackCallback(Consumer<ItemStack> consumer) {
+		hoveredStackCallbacks.add(consumer);
+	}
+
+	public static void removeHoveredPonderStackCallback(Consumer<ItemStack> consumer) {
+		hoveredStackCallbacks.remove(consumer);
 	}
 
 	private static Component holdToPonderMessage() {

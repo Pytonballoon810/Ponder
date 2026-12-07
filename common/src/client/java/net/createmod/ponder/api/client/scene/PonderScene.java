@@ -268,7 +268,7 @@ public class PonderScene {
 		Entity prevRVE = mc.getCameraEntity();
 
 		// Setup CameraRenderState
-		camera.set(transform.xRotation.getValue(pt) + 90, transform.yRotation.getValue(pt) + 180);
+		camera.set(-transform.xRotation.getValue(pt), transform.yRotation.getValue(pt) + 180);
 		cameraRenderState.initialized = camera.isInitialized();
 		cameraRenderState.pos = camera.position();
 		cameraRenderState.blockPos = camera.blockPosition();

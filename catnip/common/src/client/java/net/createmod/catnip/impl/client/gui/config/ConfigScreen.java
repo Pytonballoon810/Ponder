@@ -1,6 +1,8 @@
 package net.createmod.catnip.impl.client.gui.config;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Iterator;
 import java.util.Locale;
 import java.util.Map;
@@ -52,6 +54,7 @@ import net.minecraft.network.chat.FormattedText;
 
 public class ConfigScreen extends ModConfigScreen {
 	public static final Component SEARCH = Component.literal("Search");
+	private static final int SEARCH_TEXT_COLOR = 0xFFE0E0E0; // EditBox's default
 
 	public final ConfigId configId;
 
@@ -87,6 +90,21 @@ public class ConfigScreen extends ModConfigScreen {
 		}
 	}
 
+	/// Apply the given consumer to every value in the current config and in all configs nested in it.
+	/// Used by the search, which also finds values in sub-categories (as on 1.21.1).
+	public void forEachValueRecursive(BiConsumer<ConfigAccess.Value<?>, ConfigPath> consumer) {
+		forEachValueRecursive(this.currentConfig, this.pathBuilder, consumer);
+	}
+
+	private static void forEachValueRecursive(ConfigAccess config, ConfigPath.Builder builder, BiConsumer<ConfigAccess.Value<?>, ConfigPath> consumer) {
+		for (Iterator<? extends ConfigAccess.Element> itr = config.elements(); itr.hasNext();) {
+			switch (itr.next()) {
+				case ConfigAccess.Nested nested -> forEachValueRecursive(nested, builder.copyAndPush(nested.name()), consumer);
+				case ConfigAccess.Value<?> value -> consumer.accept(value, builder.buildWith(value.name()));
+			}
+		}
+	}
+
 	/// Try to get the value at the given path.
 	///
 	/// May fail if the path points to a nested config or nothing at all.
@@ -106,7 +124,7 @@ public class ConfigScreen extends ModConfigScreen {
 		Optional<ConfigAccess.Value<?>> found = this.findValue(path);
 
 		if (found.isPresent()) {
-			if (value.equals(found.get())) {
+			if (value.equals(found.get().get())) {
 				this.changes.remove(path);
 			} else {
 				this.changes.put(path, value);
@@ -187,16 +205,26 @@ public class ConfigScreen extends ModConfigScreen {
 
 	/// Applies all current changes.
 	protected void saveChanges() {
+		List<String> commands = new ArrayList<>();
 		this.changes.forEach((path, newValue) -> {
 			ConfigAccess.Value<?> value = this.findValue(path).orElseThrow();
 			setValueUnchecked(value, newValue);
-
-			if (this.configId.side() == ConfigSide.SERVER) {
-				ClientNetworkHelper.INSTANCE.sendToServer(ServerboundSetConfigValuesPacket.wrap(this.configId.modId(), this.changes));
-			}
+			value.attributes().find(ConfigAttribute.Execute.class)
+				.map(ConfigAttribute.Execute::command)
+				.filter(command -> !commands.contains(command))
+				.ifPresent(commands::add);
 		});
 
+		if (this.configId.side() == ConfigSide.SERVER && !this.changes.isEmpty()) {
+			ClientNetworkHelper.INSTANCE.sendToServer(ServerboundSetConfigValuesPacket.wrap(this.configId.modId(), this.changes));
+		}
+
 		this.clearChanges();
+
+		if (this.minecraft.player != null) {
+			for (String command : commands)
+				this.minecraft.player.connection.sendCommand(command.substring(1));
+		}
 	}
 
 	/// Resets the config, queueing the required changes.
@@ -309,6 +337,8 @@ public class ConfigScreen extends ModConfigScreen {
 		search.setResponder(query -> {
 			if (this.list != null) {
 				this.list.updateFilter(query.toLowerCase(Locale.ROOT));
+				boolean noResults = !query.isBlank() && this.list.children().isEmpty();
+				this.search.setTextColor(noResults ? AbstractSimiWidget.COLOR_FAIL.getFirst().getRGB() : SEARCH_TEXT_COLOR);
 			}
 		});
 		search.setHint(Component.translatable("catnip.ui.search_hint"));
@@ -316,7 +346,8 @@ public class ConfigScreen extends ModConfigScreen {
 		addRenderableWidget(search);
 
 		list = new ConfigEntryList(this, listWidth, height - 80, 35, 40, search.getValue());
-		list.setX(this.width / 2 - list.getWidth() / 2);
+		// moves the entries too, unlike setX
+		list.updateSizeAndPosition(list.getWidth(), list.getHeight(), this.width / 2 - list.getWidth() / 2, list.getY());
 		addRenderableWidget(list);
 
 		//extras for server configs

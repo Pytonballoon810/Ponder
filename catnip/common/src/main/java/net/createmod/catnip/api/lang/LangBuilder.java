@@ -2,6 +2,7 @@ package net.createmod.catnip.api.lang;
 
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
 import org.jspecify.annotations.Nullable;
 
@@ -12,6 +13,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 public class LangBuilder {
@@ -162,6 +164,30 @@ public class LangBuilder {
 
 	public void sendChat(Player player) {
 		player.sendSystemMessage(component());
+	}
+
+	public static final float DEFAULT_SPACE_WIDTH = 4.0F; // space width in vanilla's default font
+
+	/// Width of a space in the client's font. Common code cannot see the font, so the client replaces this.
+	public static IntSupplier spaceWidth = () -> (int) DEFAULT_SPACE_WIDTH;
+
+	/// Adds this line to a goggle tooltip, indented by 4 spaces (restored from 1.21.1, used by Create).
+	public void forGoggles(List<? super MutableComponent> tooltip) {
+		forGoggles(tooltip, 0);
+	}
+
+	public void forGoggles(List<? super MutableComponent> tooltip, int indents) {
+		tooltip.add(new LangBuilder(namespace)
+			.text(" ".repeat(getIndents(4 + indents)))
+			.add(this)
+			.component());
+	}
+
+	static int getIndents(int defaultIndents) {
+		int width = spaceWidth.getAsInt();
+		if (width <= 0 || DEFAULT_SPACE_WIDTH == width)
+			return defaultIndents;
+		return Mth.ceil(DEFAULT_SPACE_WIDTH * defaultIndents / width);
 	}
 
 	public void addTo(List<? super MutableComponent> tooltip) {

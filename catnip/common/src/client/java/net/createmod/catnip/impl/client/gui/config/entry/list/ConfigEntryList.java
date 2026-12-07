@@ -1,6 +1,9 @@
 package net.createmod.catnip.impl.client.gui.config.entry.list;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -56,36 +59,91 @@ public final class ConfigEntryList extends AbstractConfigEntryList<ConfigEntryLi
 		this.setSelected(null);
 		MutableObject<Entry> toSelect = new MutableObject<>();
 
-		this.screen.forEachElement((element, path) -> {
-			if (!this.filterAccepts(element))
-				return;
-
-			Entry entry = switch (element) {
-				case Nested nested -> new NestedEntry(this, path, nested);
-				case Value<?> value -> {
-					Optional<ValueEntry<?>> valueEntry = ValueEntry.create(this, path, value);
-					yield valueEntry.isPresent() ? valueEntry.get() : new UnhandledEntry(this, path, value);
-				}
-			};
-
+		Consumer<Entry> add = entry -> {
 			this.addEntry(entry);
 
 			// maintain the previous selection, but apply it later since setSelected will also scroll to it
-			if (selected != null && entry.name().equals(element.name())) {
+			if (selected != null && entry.id.equals(selected.id)) {
 				toSelect.setValue(entry);
 			}
-		});
+		};
+
+		String filter = this.filter();
+		if (filter.isBlank()) {
+			this.screen.forEachElement((element, path) -> add.accept(switch (element) {
+				case Nested nested -> new NestedEntry(this, path, nested);
+				case Value<?> value -> createValueEntry(path, value);
+			}));
+		} else {
+			// search every value in this category and its sub-categories, best matches first (ported from 1.21.1, #84)
+			String query = filter.replaceAll("\\s+", "");
+			List<Map.Entry<Float, Entry>> results = new ArrayList<>();
+			this.screen.forEachValueRecursive((value, path) -> {
+				float score = searchScore(query, filter, value);
+				if (score <= MAX_SEARCH_SCORE)
+					results.add(Map.entry(score, createValueEntry(path, value)));
+			});
+			results.stream()
+				.sorted(Map.Entry.comparingByKey())
+				.forEach(result -> add.accept(result.getValue()));
+		}
 
 		if (toSelect.get() != null) {
 			this.setSelected(toSelect.get());
 		}
 	}
 
-	private boolean filterAccepts(ConfigAccess.Element element) {
-		String filter = this.filter();
-		return filter.isEmpty()
-			|| element.name().toLowerCase(Locale.ROOT).contains(filter)
-			|| element.comment().toLowerCase(Locale.ROOT).contains(filter);
+	private Entry createValueEntry(ConfigPath path, Value<?> value) {
+		Optional<ValueEntry<?>> valueEntry = ValueEntry.create(this, path, value);
+		return valueEntry.isPresent() ? valueEntry.get() : new UnhandledEntry(this, path, value);
+	}
+
+	private static final float MAX_NAME_SCORE = 0.8f;
+	private static final float COMMENT_MATCH_SCORE = 0.9f;
+	private static final float MAX_SEARCH_SCORE = COMMENT_MATCH_SCORE;
+
+	/// Lower is better. Fuzzy matches on the name come first; values whose comment contains the query come last.
+	private static float searchScore(String query, String rawFilter, ConfigAccess.Element element) {
+		float nameScore = relevanceScore(query, element.name().toLowerCase(Locale.ROOT));
+		if (nameScore <= MAX_NAME_SCORE)
+			return nameScore;
+
+		return element.comment().toLowerCase(Locale.ROOT).contains(rawFilter) ? COMMENT_MATCH_SCORE : 1;
+	}
+
+	/// Levenshtein distance of the query to the best-matching substring of the target, normalised to 0..1.
+	/// Allows one typo per three query characters; exact substring matches are boosted. From 1.21.1 (#84).
+	static float relevanceScore(String query, String target) {
+		int m = query.length();
+		int n = target.length();
+		if (m == 0)
+			return 0;
+
+		int[][] table = new int[m + 1][n + 1];
+		// first row stays 0: skipping leading target characters is free, so any substring can match
+		for (int i = 0; i <= m; i++)
+			table[i][0] = i;
+
+		for (int i = 1; i <= m; i++) {
+			for (int j = 1; j <= n; j++) {
+				if (query.charAt(i - 1) == target.charAt(j - 1)) {
+					table[i][j] = table[i - 1][j - 1];
+				} else {
+					table[i][j] = Math.min(table[i - 1][j - 1], Math.min(table[i][j - 1], table[i - 1][j])) + 1;
+				}
+			}
+		}
+
+		// best over all end positions = best substring match
+		int distance = Integer.MAX_VALUE;
+		for (int j = 0; j <= n; j++)
+			distance = Math.min(distance, table[m][j]);
+
+		if (distance > m / 3)
+			return 1;
+
+		float result = (float) distance / m;
+		return target.contains(query) ? result * 0.5f : result;
 	}
 
 	public static abstract class Entry extends AbstractConfigEntryList.Entry<Entry> implements TickableGuiEventListener {
@@ -109,6 +167,9 @@ public final class ConfigEntryList extends AbstractConfigEntryList<ConfigEntryLi
 
 		@Override
 		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+			// label and background streaks, as on 1.21.1 (26.1 never drew them)
+			super.extractContent(graphics, mouseX, mouseY, hovered, partialTick);
+
 			float animation = highlightAnimation.getValue(partialTick);
 			if (animation > .01f) {
 				Color highlight = new Color(0xa0_ffffff).scaleAlpha(animation);

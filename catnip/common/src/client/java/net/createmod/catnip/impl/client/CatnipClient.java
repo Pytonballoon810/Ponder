@@ -3,6 +3,7 @@ package net.createmod.catnip.impl.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import net.createmod.catnip.api.Catnip;
+import net.createmod.catnip.api.lang.LangBuilder;
 import net.createmod.catnip.api.client.animation.AnimationTickHolder;
 import net.createmod.catnip.api.client.event.AtlasStitchedCallback;
 import net.createmod.catnip.api.client.event.ClientTickCallback;
@@ -44,6 +45,7 @@ public final class CatnipClient {
 	}
 
 	public static void init() {
+		LangBuilder.spaceWidth = () -> Minecraft.getInstance().font.width(" ");
 		SuperByteBufferCache.getInstance().registerCompartment(CachedBuffers.GENERIC_BLOCK);
 		SuperByteBufferCache.getInstance().registerCompartment(CachedBuffers.BLOCK_STATE_MODEL);
 	    CatnipClientPayloadHandlers.register();

@@ -10,7 +10,7 @@ public final class ServiceHelper {
 
 	/// Load an implementation of the given class, assuming that exactly one should exist.
 	public static <T> T load(Class<T> clazz) {
-		List<Provider<T>> providers = ServiceLoader.load(clazz).stream().toList();
+		List<Provider<T>> providers = ServiceLoader.load(clazz, ServiceHelper.class.getClassLoader()).stream().toList();
 
 		if (providers.isEmpty()) {
 			throw new IllegalStateException("Failed to find implementation of " + clazz);

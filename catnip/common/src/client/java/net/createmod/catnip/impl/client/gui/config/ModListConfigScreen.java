@@ -37,7 +37,8 @@ public class ModListConfigScreen extends AbstractConfigScreen {
 		int listWidth = Math.min(width - 80, 300);
 
 		list = new ModEntryList(minecraft, listWidth, height - 60, 15, 40);
-		list.setX(this.width / 2 - list.getWidth() / 2);
+		// moves the entries too, unlike setX
+		list.updateSizeAndPosition(list.getWidth(), list.getHeight(), this.width / 2 - list.getWidth() / 2, list.getY());
 		addRenderableWidget(list);
 
 		BoxWidget goBack = new BoxWidget(width / 2 - listWidth / 2 - 30, height / 2 + 65, 20, 20).withPadding(2, 2)
