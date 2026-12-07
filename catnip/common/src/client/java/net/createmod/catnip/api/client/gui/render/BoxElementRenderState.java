@@ -6,14 +6,22 @@ import org.jspecify.annotations.Nullable;
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.createmod.catnip.api.client.gui.UIRenderHelper;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 import net.minecraft.client.renderer.RenderPipelines;
 
 public record BoxElementRenderState(
-	Matrix3x2f pose, float x, float y, float width, float height, int f, int c1, int c2, int c3
+	Matrix3x2f pose, float x, float y, float width, float height, int f, int c1, int c2, int c3,
+	// clips like vanilla's own GUI elements (lists, scroll areas); null for none
+	@Nullable ScreenRectangle scissorArea
 ) implements GuiElementRenderState {
+	/// Without clipping (the 26.1 signature).
+	public BoxElementRenderState(Matrix3x2f pose, float x, float y, float width, float height, int f, int c1, int c2, int c3) {
+		this(pose, x, y, width, height, f, c1, c2, c3, null);
+	}
+
 	@Override
 	public RenderPipeline pipeline() {
 		return RenderPipelines.DEBUG_QUADS; // TODO - Check if this should be GUI or this
@@ -92,12 +100,7 @@ public record BoxElementRenderState(
 	}
 
 	@Override
-	public @Nullable ScreenRectangle scissorArea() {
-		return null;
-	}
-
-	@Override
-	public ScreenRectangle bounds() {
-		return new ScreenRectangle((int) x, (int) y, (int) width, (int) height).transformMaxBounds(pose);
+	public @Nullable ScreenRectangle bounds() {
+		return UIRenderHelper.getBounds(new ScreenRectangle((int) x, (int) y, (int) width, (int) height), pose, scissorArea);
 	}
 }

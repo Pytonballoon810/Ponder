@@ -113,7 +113,8 @@ public class UIRenderHelper {
 			right,
 			bottom,
 			startColor,
-			endColor
+			endColor,
+			getScissor(graphics)
 		));
 	}
 
@@ -150,7 +151,8 @@ public class UIRenderHelper {
 			startAngle,
 			arcAngle,
 			innerColor,
-			outerColor
+			outerColor,
+			getScissor(graphics)
 		));
 	}
 

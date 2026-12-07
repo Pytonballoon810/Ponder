@@ -7,13 +7,21 @@ import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.createmod.catnip.api.client.render.CatnipRenderPipelines;
+import net.createmod.catnip.api.client.gui.UIRenderHelper;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
 
 public record FadedArrowRenderState(
-	Matrix3x2f pose, int size, float length, float r, float g, float b, float a
+	Matrix3x2f pose, int size, float length, float r, float g, float b, float a,
+	// clips like vanilla's own GUI elements (lists, scroll areas); null for none
+	@Nullable ScreenRectangle scissorArea
 ) implements GuiElementRenderState {
+	/// Without clipping (the 26.1 signature).
+	public FadedArrowRenderState(Matrix3x2f pose, int size, float length, float r, float g, float b, float a) {
+		this(pose, size, length, r, g, b, a, null);
+	}
+
 	@Override
 	public RenderPipeline pipeline() {
 		return CatnipRenderPipelines.TRIANGLE_FAN;
@@ -38,12 +46,7 @@ public record FadedArrowRenderState(
 	}
 
 	@Override
-	public @Nullable ScreenRectangle scissorArea() {
-		return null;
-	}
-
-	@Override
-	public ScreenRectangle bounds() {
-		return new ScreenRectangle(0, 0, size, size).transformMaxBounds(pose);
+	public @Nullable ScreenRectangle bounds() {
+		return UIRenderHelper.getBounds(new ScreenRectangle(0, 0, size, size), pose, scissorArea);
 	}
 }

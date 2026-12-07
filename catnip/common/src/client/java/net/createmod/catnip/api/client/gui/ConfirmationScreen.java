@@ -6,10 +6,6 @@ import java.util.function.Consumer;
 
 import net.minecraft.network.chat.CommonComponents;
 
-import org.lwjgl.opengl.GL30;
-
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
-
 import net.createmod.catnip.api.client.gui.element.BoxElement;
 import net.createmod.catnip.api.client.gui.element.TextStencilElement;
 import net.createmod.catnip.api.client.gui.widget.AbstractSimiWidget;
@@ -184,10 +180,20 @@ public class ConfirmationScreen extends AbstractSimiScreen {
 		action.accept(success);
 	}
 
+	/// The screen that opened this dialog stays visible behind it, darkened, as on 1.21.1.
+	@Override
+	public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+		// mouse outside the screen, so the source shows no hover states or tooltips
+		source.extractBackground(graphics, -1, -1, a);
+		graphics.nextStratum();
+		source.extractRenderState(graphics, -1, -1, a);
+		graphics.nextStratum();
+		graphics.fillGradient(0, 0, this.width, this.height, 0x70101010, 0x80101010);
+	}
+
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
-		super.extractRenderState(graphics, mouseX, mouseY, a);
-
+		// text box first, so the buttons are drawn over it
 		textBackground.submit(graphics);
 		int offset = font.lineHeight + 1;
 		int lineY = y - offset;
@@ -196,25 +202,10 @@ public class ConfirmationScreen extends AbstractSimiScreen {
 			lineY += offset;
 			if (line == null)
 				continue;
-			graphics.text(font, line.getString(), x, lineY, 0xeaeaea, false);
+			graphics.text(font, line.getString(), x, lineY, 0xff_eaeaea, false);
 		}
-	}
 
-	//@Override
-	protected void renderWindowBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
-		//endFrame();
-
-		//source.render(graphics, 0, 0, 10); // zero mouse coords to prevent further tooltips
-
-		prepareFrame();
-
-		graphics.fillGradient(0, 0, this.width, this.height, 0x70101010, 0x80101010);
-	}
-
-
-	//@Override
-	protected void prepareFrame() {
-		GlStateManager._clear(GL30.GL_STENCIL_BUFFER_BIT | GL30.GL_DEPTH_BUFFER_BIT);
+		super.extractRenderState(graphics, mouseX, mouseY, a);
 	}
 
 	@Override

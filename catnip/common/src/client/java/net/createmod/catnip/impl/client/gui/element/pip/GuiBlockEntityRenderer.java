@@ -16,6 +16,9 @@ public class GuiBlockEntityRenderer extends PictureInPictureRenderer<GuiBlockEnt
 
 	@Override
 	protected void renderToTexture(GuiBlockEntityRenderState renderState, PoseStack poseStack, SubmitNodeCollector collector) {
+		renderState.lighting().apply();
+		GuiPipTransform.apply(poseStack, renderState.transform(), renderState.x0(), renderState.y0());
+
 		Minecraft.getInstance().getBlockEntityRenderDispatcher().submit(
 			renderState.blockEntityRenderState(), poseStack, collector, new CameraRenderState()
 		);

@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 import com.mojang.math.Constants;
 
 import net.createmod.catnip.api.animation.LerpedFloat;
+import net.createmod.catnip.api.client.gui.UIRenderHelper;
 import net.createmod.catnip.api.client.gui.render.FadedArrowRenderState;
 import net.createmod.catnip.api.client.gui.render.TexturedArrowRenderState;
 import net.createmod.catnip.api.client.gui.texture.CatnipGuiTextures;
@@ -207,7 +208,7 @@ public class PlacementClient {
 
 		int size = (int) ((10 + length) * scale);
 		graphics.guiRenderState.addGuiElement(new FadedArrowRenderState(
-			new Matrix3x2f(graphics.pose()), size, length, r, g, b, a
+			new Matrix3x2f(graphics.pose()), size, length, r, g, b, a, UIRenderHelper.getScissor(graphics)
 		));
 
 		poseStack.popMatrix();
@@ -238,7 +239,8 @@ public class PlacementClient {
 			tx,
 			ty,
 			tw,
-			th
+			th,
+			UIRenderHelper.getScissor(graphics)
 		));
 
 		poseStack.popMatrix();

@@ -119,7 +119,7 @@ public abstract class ValueEntry<T> extends ConfigEntryList.Entry {
 		}
 
 		this.resetButton.setX(getX() + getWidth() - resetWidth + 6);
-		this.resetButton.setX(getY() + 10);
+		this.resetButton.setY(getY() + 10); // setX on 1.21.1 and 26.1, which put the button at the top of the screen
 		this.resetButton.extractRenderState(graphics, mouseX, mouseY, partialTick);
 	}
 

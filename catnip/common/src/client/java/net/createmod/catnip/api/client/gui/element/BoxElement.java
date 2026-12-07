@@ -2,6 +2,7 @@ package net.createmod.catnip.api.client.gui.element;
 
 import org.joml.Matrix3x2f;
 
+import net.createmod.catnip.api.client.gui.UIRenderHelper;
 import net.createmod.catnip.api.client.gui.render.BoxElementRenderState;
 import net.createmod.catnip.api.data.Couple;
 import net.createmod.catnip.api.theme.Color;
@@ -81,7 +82,8 @@ public class BoxElement extends AbstractRenderElement {
 			borderOffset,
 			c1.getRGB(),
 			c2.getRGB(),
-			c3.getRGB()
+			c3.getRGB(),
+			UIRenderHelper.getScissor(graphics)
 		));
 	}
 }

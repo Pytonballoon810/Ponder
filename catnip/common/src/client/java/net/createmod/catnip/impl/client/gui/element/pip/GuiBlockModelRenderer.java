@@ -27,6 +27,9 @@ public class GuiBlockModelRenderer extends PictureInPictureRenderer<GuiBlockMode
 
 	@Override
 	protected void renderToTexture(GuiBlockModelRenderState renderState, PoseStack poseStack, SubmitNodeCollector collector) {
+		renderState.lighting().apply();
+		GuiPipTransform.apply(poseStack, renderState.transform(), renderState.x0(), renderState.y0());
+
 		SinglePosVirtualBlockGetter level = SinglePosVirtualBlockGetter.createFullBright();
 		level.blockState(renderState.state());
 		level.blockEntity(renderState.blockEntity());

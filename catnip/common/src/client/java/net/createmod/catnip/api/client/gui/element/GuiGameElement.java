@@ -4,7 +4,9 @@ import java.util.Objects;
 
 import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
+import org.joml.Matrix4f;
 import org.joml.Vector2f;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import net.createmod.catnip.api.client.gui.ILightingSettings;
@@ -12,8 +14,10 @@ import net.createmod.catnip.api.client.gui.UIRenderHelper;
 import net.createmod.catnip.api.client.gui.render.pip.GuiBlockEntityRenderState;
 import net.createmod.catnip.api.client.gui.render.pip.GuiBlockModelRenderState;
 import net.createmod.catnip.api.client.gui.render.pip.GuiFluidStateRenderState;
+import net.createmod.catnip.impl.client.gui.element.pip.GuiPipTransform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.item.ItemStack;
@@ -56,7 +60,7 @@ public class GuiGameElement {
         protected double xRot, yRot, zRot;
         protected double scale = 1;
         protected int color = 0xFFFFFF;
-        protected Vector2f rotationOffset = new Vector2f();
+        protected Vector3f rotationOffset = new Vector3f();
 
         @Nullable
         protected ILightingSettings customLighting = null;
@@ -77,7 +81,7 @@ public class GuiGameElement {
 
         public GuiRenderBuilder rotateBlock(double xRot, double yRot, double zRot) {
             return this.rotate(xRot, yRot, zRot)
-                    .withRotationOffset(new Vector2f(0.5f, 0.5f));
+                    .withRotationOffset(new Vector3f(0.5f, 0.5f, 0.5f));
         }
 
         public GuiRenderBuilder scale(double scale) {
@@ -91,6 +95,10 @@ public class GuiGameElement {
         }
 
         public GuiRenderBuilder withRotationOffset(Vector2f offset) {
+            return withRotationOffset(new Vector3f(offset.x, offset.y, 0));
+        }
+
+        public GuiRenderBuilder withRotationOffset(Vector3f offset) {
             this.rotationOffset = offset;
             return this;
         }
@@ -120,6 +128,21 @@ public class GuiGameElement {
 //            poseStack.mulPose(Axis.XP.rotationDegrees((float) xRot));
 //            poseStack.mulPose(Axis.YP.rotationDegrees((float) yRot));
             poseStack.translate(-rotationOffset.x, -rotationOffset.y);
+        }
+
+        /// The 1.21.1 transform from model space (one unit = one block) to GUI space, relative to the current 2D
+        /// pose: position, scale, then rotation around the rotation offset.
+        protected Matrix4f modelTransform() {
+            return new Matrix4f()
+                .translate(x, y, z)
+                .scale((float) scale)
+                .translate(xLocal, yLocal, zLocal)
+                .scale(1, -1, 1) // flipForGuiRender
+                .translate(rotationOffset)
+                .rotateZ((float) Math.toRadians(zRot))
+                .rotateX((float) Math.toRadians(xRot))
+                .rotateY((float) Math.toRadians(yRot))
+                .translate(-rotationOffset.x, -rotationOffset.y, -rotationOffset.z);
         }
 
         protected void cleanUpMatrix(Matrix3x2fStack poseStack) {
@@ -155,26 +178,38 @@ public class GuiGameElement {
             this.blockEntity = blockEntity;
         }
 
+        /// where the model is drawn: shared by the model, block entity and fluid pictures of one element
+        protected Picture picture = Picture.NONE;
+
         @Override
         public void submit(GuiGraphicsExtractor graphics) {
-			Matrix3x2fStack poseStack = graphics.pose();
-			prepareMatrix(poseStack);
-			transformMatrix(poseStack);
+			Matrix3x2f pose = new Matrix3x2f(graphics.pose());
+			Matrix4f transform = modelTransform();
+			int[] rect = GuiPipTransform.pictureRectangle(transform, rotationOffset);
+			ScreenRectangle scissor = graphics.scissorStack.peek();
+			ILightingSettings lighting = Objects.requireNonNullElse(customLighting, ILightingSettings.ITEMS_3D);
+			picture = new Picture(pose, transform, rect[0], rect[1], rect[2], rect[3], scissor,
+				GuiPipTransform.bounds(rect[0], rect[1], rect[2], rect[3], pose, scissor), lighting);
 
 			submitModel(graphics);
-
-			cleanUpMatrix(poseStack);
         }
 
         protected void submitModel(GuiGraphicsExtractor graphics) {
+			Picture p = picture;
 			graphics.guiRenderState.addPicturesInPictureState(
-				new GuiBlockModelRenderState(blockState, blockEntity,
-					new Matrix3x2f(graphics.pose()),
-					ARGB.color(255, color),
-					0, 0, 16, 16, 1,
-					null, null
-				)
+				new GuiBlockModelRenderState(blockState, blockEntity, p.pose(), ARGB.color(255, color),
+					p.x0(), p.y0(), p.x1(), p.y1(), 1, p.scissor(), p.bounds(), p.transform(), p.lighting())
 			);
+        }
+    }
+
+    /// Placement of a block element's pictures, see [GuiPipTransform].
+    protected record Picture(Matrix3x2f pose, Matrix4f transform, int x0, int y0, int x1, int y1,
+                             @Nullable ScreenRectangle scissor, @Nullable ScreenRectangle bounds, ILightingSettings lighting) {
+        static final Picture NONE = new Picture(new Matrix3x2f(), new Matrix4f(), 0, 0, 0, 0, null, null, ILightingSettings.ITEMS_3D);
+
+        Picture withLighting(ILightingSettings lighting) {
+            return new Picture(pose, transform, x0, y0, x1, y1, scissor, bounds, lighting);
         }
     }
 
@@ -198,7 +233,9 @@ public class GuiGameElement {
 			BlockState stateBefore = blockEntity.getBlockState();
 			blockEntity.setBlockState(this.blockState);
 			net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState blockEntityRenderState = Minecraft.getInstance().getBlockEntityRenderDispatcher().tryExtractRenderState(blockEntity, Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks(), null, false);
-			graphics.guiRenderState.addPicturesInPictureState(new GuiBlockEntityRenderState(blockEntityRenderState, new Matrix3x2f(graphics.pose()), 0, 0, 16, 16, 1, null, null));
+			Picture p = picture;
+			graphics.guiRenderState.addPicturesInPictureState(new GuiBlockEntityRenderState(blockEntityRenderState, p.pose(),
+				p.x0(), p.y0(), p.x1(), p.y1(), 1, p.scissor(), p.bounds(), p.transform(), p.lighting()));
 			blockEntity.setBlockState(stateBefore);
         }
     }
@@ -211,9 +248,8 @@ public class GuiGameElement {
         @Override
         protected void submitModel(GuiGraphicsExtractor graphics) {
             if (blockState.getBlock() instanceof BaseFireBlock) {
-                ILightingSettings.ITEMS_FLAT.apply();
+                picture = picture.withLighting(ILightingSettings.ITEMS_FLAT);
                 super.submitModel(graphics);
-                ILightingSettings.ITEMS_3D.apply();
                 return;
             }
 
@@ -221,8 +257,9 @@ public class GuiGameElement {
 
             if (blockState.getFluidState().isEmpty()) return;
 
-			graphics.guiRenderState.addPicturesInPictureState(new GuiFluidStateRenderState(blockState.getFluidState(), new Matrix3x2f(graphics.pose()),
-				0, 0, 16, 16, 1, null, null));
+			Picture p = picture;
+			graphics.guiRenderState.addPicturesInPictureState(new GuiFluidStateRenderState(blockState.getFluidState(), p.pose(),
+				p.x0(), p.y0(), p.x1(), p.y1(), 1, p.scissor(), p.bounds(), p.transform(), p.lighting()));
         }
     }
 

@@ -61,7 +61,7 @@ public class PonderTag implements ScreenElement {
 		poseStack.translate(x, y);
 		if (textureIconLocation != null) {
 			poseStack.scale(0.25f, 0.25f);
-			graphics.blit(RenderPipelines.GUI_TEXTURED, textureIconLocation, 0, 0, 0, 0, 0, 64, 64, 64, 64);
+			graphics.blit(RenderPipelines.GUI_TEXTURED, textureIconLocation, 0, 0, 0, 0, 64, 64, 64, 64);
 		} else if (itemIcon != null) {
 			GuiGameElement.of(new ItemStack(itemIcon))
 				.scale(1.25f)

@@ -15,6 +15,9 @@ public class GuiFluidStateRenderer extends PictureInPictureRenderer<GuiFluidStat
 
 	@Override
 	protected void renderToTexture(GuiFluidStateRenderState renderState, PoseStack poseStack, SubmitNodeCollector collector) {
+		renderState.lighting().apply();
+		GuiPipTransform.apply(poseStack, renderState.transform(), renderState.x0(), renderState.y0());
+
 		ModClientHooksHelper.INSTANCE.submitFullFluidState(poseStack, collector, renderState.fluidState());
 	}
 

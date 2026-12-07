@@ -3,13 +3,16 @@ package net.createmod.ponder.impl.client.scene;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
+import java.util.Set;
 
 import com.google.common.collect.Maps;
 import com.google.common.collect.Queues;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import net.createmod.catnip.impl.client.mixin.ParticleEngineAccessor;
+import net.createmod.catnip.impl.client.render.TransformingVertexConsumer;
 import net.createmod.ponder.api.client.level.PonderLevel;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -17,10 +20,13 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleEngine;
 import net.minecraft.client.particle.ParticleGroup;
 import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.level.ParticleGroupRenderState;
 import net.minecraft.client.renderer.state.level.ParticlesRenderState;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.core.particles.ParticleLimit;
 import org.joml.Matrix4f;
 
@@ -59,13 +65,57 @@ public class PonderWorldParticles {
 	}
 
 	public void renderParticles(PoseStack poseStack, SubmitNodeCollector queue, Camera camera, CameraRenderState cameraRenderState, float partialTick) {
+		// The queue builds the particles' vertices later, from these same states: clear last frame's here, not
+		// right after submitting (that left nothing to draw).
+		particleState.reset();
+
 		for (ParticleRenderType renderType : ParticleEngineAccessor.getRENDER_ORDER()) {
 			ParticleGroup<?> group = particles.get(renderType);
 			if (group != null && !group.isEmpty())
 				particleState.add(group.extractRenderState(ParticlesFrustum.INSTANCE, camera, partialTick));
 		}
-		particleState.submit(queue, cameraRenderState);
-		particleState.reset();
+
+		// Quad particles are drawn by vanilla's particle renderer, which knows nothing of the scene's pose
+		// (rotation, zoom, position in the UI): apply it to their vertices, as 1.21.1 did via the model view.
+		Matrix4f pose = new Matrix4f(poseStack.last().pose());
+		for (ParticleGroupRenderState state : particleState.particles) {
+			if (state instanceof QuadParticleRenderState quads) {
+				if (!quads.isEmpty())
+					queue.submitQuadParticleGroup(new PosedQuadParticles(quads, pose));
+			} else {
+				state.submit(queue, cameraRenderState);
+			}
+		}
+	}
+
+	/// A view of a quad particle group with every vertex transformed by the scene's pose.
+	private static final class PosedQuadParticles extends QuadParticleRenderState {
+		private final QuadParticleRenderState particles;
+		private final Matrix4f pose;
+
+		PosedQuadParticles(QuadParticleRenderState particles, Matrix4f pose) {
+			this.particles = particles;
+			this.pose = pose;
+		}
+
+		@Override
+		public boolean isEmpty() {
+			return particles.isEmpty();
+		}
+
+		@Override
+		public Set<SingleQuadParticle.Layer> layers() {
+			return particles.layers();
+		}
+
+		@Override
+		public void buildLayer(SingleQuadParticle.Layer layer, VertexConsumer builder) {
+			TransformingVertexConsumer transforming = new TransformingVertexConsumer();
+			PoseStack poseStack = new PoseStack();
+			poseStack.last().pose().set(pose);
+			transforming.prepare(builder, poseStack);
+			particles.buildLayer(layer, transforming);
+		}
 	}
 
 	protected void updateCount(ParticleLimit limit, int count) {

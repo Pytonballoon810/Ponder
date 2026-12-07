@@ -1,21 +1,16 @@
 package net.createmod.catnip.api.client.gui.element;
 
-import org.lwjgl.opengl.GL30;
-
-import com.mojang.renderpearl.backend.opengl.GlStateManager;
-
+import net.createmod.catnip.impl.client.gui.element.StencilMask;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
+/// Draws [#renderElement] only where [#renderStencil] draws: for example a gradient in the shape of a text.
+/// Since 26.x renders the GUI deferred, this no longer uses the GL stencil buffer: see [StencilMask].
 public interface StencilElement extends RenderElement {
 	@Override
 	default void submit(GuiGraphicsExtractor graphics) {
 		graphics.pose().pushMatrix();
 		transform(graphics);
-		prepareStencil(graphics);
-		renderStencil(graphics);
-		prepareElement(graphics);
-		renderElement(graphics);
-		cleanUp(graphics);
+		StencilMask.submit(graphics, this::renderStencil, this::renderElement);
 		graphics.pose().popMatrix();
 	}
 
@@ -27,25 +22,15 @@ public interface StencilElement extends RenderElement {
 		graphics.pose().translate(getX(), getY());
 	}
 
-	default void prepareStencil(GuiGraphicsExtractor graphics) {
-		//graphics.flush(); TODO - Is there an replacement?
-		GL30.glDisable(GL30.GL_STENCIL_TEST);
-		GL30.glStencilMask(~0);
-		GlStateManager._clear(GL30.GL_STENCIL_BUFFER_BIT);
-		GL30.glEnable(GL30.GL_STENCIL_TEST);
-		GL30.glStencilOp(GL30.GL_REPLACE, GL30.GL_KEEP, GL30.GL_KEEP);
-		GL30.glStencilMask(0xFF);
-		GL30.glStencilFunc(GL30.GL_NEVER, 1, 0xFF);
-	}
+	/// No longer called: there is no stencil buffer to prepare in the deferred GUI. Kept so overrides compile.
+	@Deprecated(forRemoval = true)
+	default void prepareStencil(GuiGraphicsExtractor graphics) {}
 
-	default void prepareElement(GuiGraphicsExtractor graphics) {
-		GL30.glEnable(GL30.GL_STENCIL_TEST);
-		GL30.glStencilOp(GL30.GL_KEEP, GL30.GL_KEEP, GL30.GL_KEEP);
-		GL30.glStencilFunc(GL30.GL_EQUAL, 1, 0xFF);
-	}
+	/// No longer called, see [#prepareStencil].
+	@Deprecated(forRemoval = true)
+	default void prepareElement(GuiGraphicsExtractor graphics) {}
 
-	default void cleanUp(GuiGraphicsExtractor graphics) {
-		GL30.glDisable(GL30.GL_STENCIL_TEST);
-		//graphics.flush(); TODO - Is there an replacement?
-	}
+	/// No longer called, see [#prepareStencil].
+	@Deprecated(forRemoval = true)
+	default void cleanUp(GuiGraphicsExtractor graphics) {}
 }

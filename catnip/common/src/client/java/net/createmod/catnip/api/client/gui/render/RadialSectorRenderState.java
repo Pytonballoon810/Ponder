@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import net.createmod.catnip.api.client.render.CatnipRenderPipelines;
 import net.createmod.catnip.api.theme.Color;
+import net.createmod.catnip.api.client.gui.UIRenderHelper;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
@@ -18,9 +19,21 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec2;
 
 public record RadialSectorRenderState(
-	Matrix3x2f pose, List<Vec2> innerPoints, List<Vec2> outerPoints, Color innerColor, Color outerColor
+	Matrix3x2f pose, List<Vec2> innerPoints, List<Vec2> outerPoints, Color innerColor, Color outerColor,
+	// clips like vanilla's own GUI elements (lists, scroll areas); null for none
+	@Nullable ScreenRectangle scissorArea
 ) implements GuiElementRenderState {
+	/// Without clipping (the 26.1 signature).
+	public RadialSectorRenderState(Matrix3x2f pose, List<Vec2> innerPoints, List<Vec2> outerPoints, Color innerColor, Color outerColor) {
+		this(pose, innerPoints, outerPoints, innerColor, outerColor, null);
+	}
+
 	public RadialSectorRenderState(Matrix3x2f pose, float innerRadius, float outerRadius, float startAngle, float arcAngle, Color innerColor, Color outerColor) {
+		this(pose, innerRadius, outerRadius, startAngle, arcAngle, innerColor, outerColor, null);
+	}
+
+	public RadialSectorRenderState(Matrix3x2f pose, float innerRadius, float outerRadius, float startAngle, float arcAngle, Color innerColor, Color outerColor,
+								   @Nullable ScreenRectangle scissorArea) {
 		// if arcAngle > 0, start with inner. otherwise start with outer
 		List<Vec2> innerPoints = getPointsForCircleArc(innerRadius, startAngle, arcAngle);
 		List<Vec2> outerPoints = getPointsForCircleArc(outerRadius, startAngle, arcAngle);
@@ -30,7 +43,8 @@ public record RadialSectorRenderState(
 			innerPoints,
 			outerPoints,
 			innerColor,
-			outerColor
+			outerColor,
+			scissorArea
 		);
 	}
 
@@ -56,12 +70,7 @@ public record RadialSectorRenderState(
 	}
 
 	@Override
-	public @Nullable ScreenRectangle scissorArea() {
-		return null;
-	}
-
-	@Override
-	public ScreenRectangle bounds() {
+	public @Nullable ScreenRectangle bounds() {
 		double minX = Double.POSITIVE_INFINITY;
 		double maxX = Double.NEGATIVE_INFINITY;
 		double minY = Double.POSITIVE_INFINITY;
@@ -79,7 +88,7 @@ public record RadialSectorRenderState(
 			maxY = Math.max(maxY, point.y);
 		}
 
-		return new ScreenRectangle((int) minX, (int) minY, (int) (maxX - minX), (int) (maxY - minY)).transformMaxBounds(pose);
+		return UIRenderHelper.getBounds(new ScreenRectangle((int) minX, (int) minY, (int) (maxX - minX), (int) (maxY - minY)), pose, scissorArea);
 	}
 
 	private static List<Vec2> getPointsForCircleArc(float radius, float startAngle, float arcAngle) {
