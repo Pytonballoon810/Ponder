@@ -2,6 +2,7 @@ package net.createmod.ponder.api.client.element;
 
 import com.mojang.blaze3d.platform.Window;
 
+import net.createmod.catnip.api.level.wrapper.SchematicLevel;
 import net.createmod.catnip.api.math.AngleHelper;
 import net.createmod.ponder.api.Ponder;
 import net.createmod.ponder.api.client.level.PonderLevel;
@@ -11,7 +12,7 @@ import net.createmod.ponder.impl.mixin.ParrotAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.parrot.Parrot;
 import net.minecraft.world.phys.Vec3;
 
@@ -26,7 +27,8 @@ public abstract class ParrotPose {
 	public abstract void tick(PonderScene scene, Parrot entity, Vec3 location);
 
 	public Parrot create(PonderLevel level) {
-		Parrot entity = new Parrot(EntityType.PARROT, level);
+		// Never added to the level, so it needs an explicit virtual ID before it can be rendered.
+		Parrot entity = SchematicLevel.assignVirtualEntityId(new Parrot(EntityTypes.PARROT, level));
 		int nextInt = Ponder.RANDOM.nextInt(VARIANTS.length);
 		((ParrotAccessor) entity).ponder$setVariant(VARIANTS[nextInt]);
 		return entity;

@@ -8,12 +8,13 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
 import net.createmod.catnip.api.animation.LerpedFloat;
+import net.createmod.catnip.api.level.wrapper.SchematicLevel;
 import net.createmod.ponder.api.client.element.MinecartElement;
 import net.createmod.ponder.api.client.level.PonderLevel;
 import net.createmod.ponder.api.client.scene.PonderScene;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.createmod.catnip.api.client.render.SuperRenderTypeBuffer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -54,7 +55,7 @@ public class MinecartElementImpl extends AnimatedSceneElementBase implements Min
 	public void tick(PonderScene scene) {
 		super.tick(scene);
 		if (entity == null)
-			entity = constructor.create(scene.getLevel(), 0, 0, 0);
+			entity = SchematicLevel.assignVirtualEntityId(constructor.create(scene.getLevel(), 0, 0, 0));
 
 		entity.tickCount++;
 		entity.setOnGround(true);
@@ -99,19 +100,19 @@ public class MinecartElementImpl extends AnimatedSceneElementBase implements Min
 	}
 
 	@Override
-	protected void renderLast(PonderLevel level, MultiBufferSource buffer, SubmitNodeCollector queue, Camera camera,
+	protected void renderLast(PonderLevel level, SuperRenderTypeBuffer buffer, SubmitNodeCollector queue, Camera camera,
 							  CameraRenderState cameraRenderState, PoseStack poseStack, float fade, float pt) {
 		EntityRenderDispatcher dispatcher = Minecraft.getInstance()
 			.getEntityRenderDispatcher();
 		if (entity == null)
-			entity = constructor.create(level, 0, 0, 0);
+			entity = SchematicLevel.assignVirtualEntityId(constructor.create(level, 0, 0, 0));
 
 		poseStack.pushPose();
 		poseStack.translate(location.x, location.y, location.z);
 		poseStack.translate(Mth.lerp(pt, entity.xo, entity.getX()),
 			Mth.lerp(pt, entity.yo, entity.getY()), Mth.lerp(pt, entity.zo, entity.getZ()));
 
-		poseStack.mulPose(Axis.YP.rotationDegrees(rotation.getValue(pt)));
+		poseStack.rotateDegrees(Axis.YP, rotation.getValue(pt));
 
 		EntityRenderState state = dispatcher.extractEntity(entity, pt);
 		dispatcher.submit(state, cameraRenderState, 0, 0, 0, poseStack, queue);

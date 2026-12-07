@@ -38,5 +38,6 @@ dependencies {
             requireFeature("api")
         }
     }
-    runtimeOnly(libs.flywheel.neoforge)
+    // No Flywheel build for 26.3 yet. Ponder runs without it; only Create needs it.
+    // runtimeOnly(libs.flywheel.neoforge)
 }

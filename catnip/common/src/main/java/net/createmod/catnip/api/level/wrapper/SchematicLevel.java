@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
@@ -52,6 +53,8 @@ public class SchematicLevel extends WrappedLevel implements ServerLevelAccessor,
 	protected Map<BlockPos, BlockEntity> blockEntities;
 	protected List<BlockEntity> renderedBlockEntities;
 	protected List<Entity> entities;
+	private static final AtomicInteger NEXT_VIRTUAL_ENTITY_ID = new AtomicInteger(-1);
+
 	protected BoundingBox bounds;
 
 	public BlockPos anchor;
@@ -86,7 +89,17 @@ public class SchematicLevel extends WrappedLevel implements ServerLevelAccessor,
 				armorStand.setItemSlot(equipmentSlot,
 					ComponentProcessors.withUnsafeComponentsDiscarded(armorStand.getItemBySlot(equipmentSlot)));
 
-		return entities.add(entityIn);
+		return entities.add(assignVirtualEntityId(entityIn));
+	}
+
+	/**
+	 * 26.3 entities have no ID until a level assigns one, and renderers read it while extracting state.
+	 * Virtual entities (scene entities, or entities rendered directly by Ponder elements without ever being
+	 * added to a level) get negative IDs so they never collide with entities of the real client level.
+	 */
+	public static <T extends Entity> T assignVirtualEntityId(T entity) {
+		entity.setId(NEXT_VIRTUAL_ENTITY_ID.getAndDecrement());
+		return entity;
 	}
 
 	@Override

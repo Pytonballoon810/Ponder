@@ -1,15 +1,17 @@
 [versions]
-minecraft = "26.1.2"
-flywheel = "1.0.6-mc26.1-7"
+minecraft = "26.3"
+# No Flywheel build for 26.3 is published yet. Ponder only compiles against its API
+# (catnip VirtualRenderHelper, used by Create); it runs without Flywheel.
+flywheel = "1.0.7-mc26.1-16"
 
 # https://projects.neoforged.net/
-neoforge = "26.1.2.109"
+neoforge = "26.3.0.119"
 mdg = "2.0.+"
 
 # https://fabricmc.net/develop/
-loom = "1.18.+"
-fabric-loader = "0.19.5"
-fabric-api = "0.155.3+26.1.2"
+loom = "1.19.+"
+fabric-loader = "0.20.1"
+fabric-api = "0.169.0+26.3"
 
 # we need to manually depend on mixin (+extras) in common
 mixin = "0.17.3+mixin.0.8.7"

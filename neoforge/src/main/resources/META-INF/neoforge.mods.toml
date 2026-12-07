@@ -7,13 +7,16 @@ issueTrackerURL = "https://github.com/Creators-of-Create/Ponder/issues"
 modId = "ponder"
 version = "${version}"
 displayName = "Ponder"
-logoFile = "logo.png"
+iconFile = "logo.png"
 description = "Visual in-Game Documentation"
 authors = "${authors}"
 credits = "${contributors}"
 
 [[mixins]]
 config="ponder-common.mixins.json"
+
+[[mixins]]
+config="ponder-common-client.mixins.json"
 
 [[mixins]]
 config="ponder-common-client.mixins.json"

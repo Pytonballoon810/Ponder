@@ -34,5 +34,6 @@ dependencies {
             requireFeature("api")
         }
     }
-    runtimeOnly(libs.flywheel.fabric)
+    // No Flywheel build for 26.3 yet. Ponder runs without it; only Create needs it.
+    // runtimeOnly(libs.flywheel.fabric)
 }

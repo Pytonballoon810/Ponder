@@ -5,7 +5,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 import net.createmod.catnip.api.platform.services.ModHooksHelper;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,7 +83,7 @@ public class PlacementOffset {
 		if (pos instanceof BlockPos)
 			return (BlockPos) pos;
 
-		return new BlockPos(pos);
+		return new BlockPos(pos.getX(), pos.getY(), pos.getZ());
 	}
 
 	public Function<BlockState, BlockState> getTransform() {
@@ -103,7 +103,7 @@ public class PlacementOffset {
 		if (!success)
 			return false;
 
-		return level.getBlockState(new BlockPos(pos)).canBeReplaced();
+		return level.getBlockState(getBlockPos()).canBeReplaced();
 	}
 
 	public InteractionResult placeInLevel(Level level, BlockItem blockItem, Player player, InteractionHand hand, BlockHitResult ray) {
@@ -114,7 +114,7 @@ public class PlacementOffset {
 			return InteractionResult.SUCCESS;
 
 		UseOnContext context = new UseOnContext(player, hand, ray);
-		BlockPos newPos = new BlockPos(pos);
+		BlockPos newPos = getBlockPos();
 		ItemStack stackBefore = player.getItemInHand(hand)
 			.copy();
 
