@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "ponder_testmod_gametest",
+  "version": "1",
+  "name": "Ponder client game test",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["net.createmod.ponder.testmod.gametest.GameTestClient"],
+    "fabric-client-gametest": ["net.createmod.ponder.testmod.gametest.PonderClientTest"]
+  },
+  "mixins": [{"config": "ponder-testmod-gametest.mixins.json", "environment": "client"}],
+  "depends": {
+    "ponder_testmod": "*"
+  }
+}
